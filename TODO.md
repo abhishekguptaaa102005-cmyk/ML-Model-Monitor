@@ -1,9 +1,21 @@
-# TODO
-- [x] Patch root package.json to remove/replace the failing `preinstall` script that calls `sh` on Windows.
-- [x] Fix drizzle-orm version conflict in `scripts` workspace (import `eq` via `@workspace/db`)
-- [x] Fix TypeScript errors in `model-detail-sheet.tsx` (TanStack v5 `queryKey` & null checks)
-- [x] Re-run `pnpm install` confirmed — dependencies install cleanly
-- [x] Typecheck passes across all workspaces
-- [x] Create professional README with architecture, setup, and API docs
-- [x] Push to GitHub remote: https://github.com/abhishekguptaaa102005-cmyk/ML-Model-Monitor.git
+# Project Roadmap
 
+## Completed
+
+- [x] **ML Model Monitor** — production monitoring platform for tracking drift, latency, feature health, and alerts
+- [x] **API server** — Express 5 REST API with metric ingestion, drift detection, and alert management
+- [x] **React dashboard** — real-time model health, drift, latency, and feature monitoring UI
+- [x] **Database schema** — PostgreSQL via Drizzle ORM
+- [x] **OpenAPI codegen** — auto-generated React Query hooks and Zod schemas via Orval
+
+## In Progress
+
+- [ ] Add team collaboration features
+- [ ] Add more drift detection algorithms
+- [ ] Improve alert notification channels
+
+## Future
+
+- [ ] Multi-tenant support
+- [ ] A/B experiment tracking
+- [ ] Model version comparison tools
