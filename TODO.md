@@ -1,11 +1,21 @@
-# TODO — Humanize AI-looking parts (cosmetic only, no logic changes)
+# Project Roadmap
 
-- [x] **README.md** — Make tone more personal/less formal
-- [x] **`artifacts/api-server/src/routes/ingest.ts`** — Remove textbook JSDoc on PSI/KS math, remove emoji section dividers
-- [x] **`artifacts/api-server/src/routes/models.ts`** — Rewrite `buildSuggestions()` text to sound like a real engineer
-- [x] **`artifacts/ml-monitor/src/components/alert-explainer.tsx`** — Rewrite "what/why/fix" descriptions to be conversational
-- [x] **`artifacts/ml-monitor/src/pages/alerts.tsx`** — Condense runbook steps to less structured format
-- [x] **`scripts/src/seed-metrics.ts`** — Simplify overly descriptive comments
-- [x] **`lib/db/src/index.ts`** — Remove snarky error message
-- [ ] **Push to GitHub** — Commit and push changes
+## Completed
 
+- [x] **ML Model Monitor** — production monitoring platform for tracking drift, latency, feature health, and alerts
+- [x] **API server** — Express 5 REST API with metric ingestion, drift detection, and alert management
+- [x] **React dashboard** — real-time model health, drift, latency, and feature monitoring UI
+- [x] **Database schema** — PostgreSQL via Drizzle ORM
+- [x] **OpenAPI codegen** — auto-generated React Query hooks and Zod schemas via Orval
+
+## In Progress
+
+- [ ] Add team collaboration features
+- [ ] Add more drift detection algorithms
+- [ ] Improve alert notification channels
+
+## Future
+
+- [ ] Multi-tenant support
+- [ ] A/B experiment tracking
+- [ ] Model version comparison tools
