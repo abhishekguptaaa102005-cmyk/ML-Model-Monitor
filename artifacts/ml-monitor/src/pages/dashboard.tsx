@@ -28,7 +28,7 @@ export default function DashboardPage() {
               <div className="text-sm text-muted-foreground uppercase tracking-wider mb-2 font-mono">Overall Health</div>
               <div className="flex items-center gap-3">
                 <div className={`text-3xl font-bold ${summary.overallHealth === 'healthy' ? 'text-green-500' : summary.overallHealth === 'degraded' ? 'text-yellow-500' : 'text-red-500'}`}>
-                  {summary.overallHealth.toUpperCase()}
+                  {summary.overallHealth?.toUpperCase() ?? 'UNKNOWN'}
                 </div>
               </div>
             </div>
