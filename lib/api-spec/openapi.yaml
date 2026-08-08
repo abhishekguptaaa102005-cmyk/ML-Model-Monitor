@@ -23,6 +23,8 @@ tags:
     description: Dashboard summary
   - name: ingest
     description: Metrics ingestion from inference containers
+  - name: auth
+    description: User authentication and session management
 
 paths:
   /healthz:
@@ -38,11 +40,87 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
 
+  /auth/signup:
+    post:
+      operationId: signup
+      tags: [auth]
+      summary: Register a new user account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupBody"
+      responses:
+        "201":
+          description: Account created, session started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "409":
+          description: A user with that email already exists
+        "400":
+          description: Invalid input
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Log in with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get the currently authenticated user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Log out and invalidate the current session
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success:
+                    type: boolean
+
   /models:
     get:
       operationId: listModels
       tags: [models]
-      summary: List all monitored model versions
+      summary: List the current user's monitored model versions
       responses:
         "200":
           description: List of model versions
@@ -55,7 +133,7 @@ paths:
     post:
       operationId: createModel
       tags: [models]
-      summary: Register a new model version
+      summary: Register a new model version owned by the current user
       requestBody:
         required: true
         content:
@@ -74,7 +152,7 @@ paths:
     get:
       operationId: getModel
       tags: [models]
-      summary: Get a specific model version
+      summary: Get a specific model version owned by the user
       parameters:
         - name: modelId
           in: path
@@ -88,6 +166,29 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ModelVersion"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteModel
+      tags: [models]
+      summary: Delete a model and all its dependent metrics/alerts/features
+      parameters:
+        - name: modelId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Model deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success:
+                    type: boolean
         "404":
           description: Not found
 
@@ -116,7 +217,7 @@ paths:
     get:
       operationId: listDriftMetrics
       tags: [drift]
-      summary: List drift metrics for a model, optionally filtered by time range
+      summary: List drift metrics for the user's models, optionally filtered by time range
       parameters:
         - name: modelId
           in: query
@@ -210,7 +311,7 @@ paths:
     get:
       operationId: getCurrentLatency
       tags: [latency]
-      summary: Get current latency percentiles for all active models
+      summary: Get current latency percentiles for the user's active models
       responses:
         "200":
           description: Current latency stats
@@ -225,7 +326,7 @@ paths:
     get:
       operationId: listAlerts
       tags: [alerts]
-      summary: List alerts with optional status filter
+      summary: List alerts for the user's models with optional status filter
       parameters:
         - name: status
           in: query
@@ -274,7 +375,7 @@ paths:
     get:
       operationId: listFeatures
       tags: [features]
-      summary: List feature statistics (null rates, schema mismatches)
+      summary: List feature statistics (null rates, schema mismatches) for the user's models
       parameters:
         - name: modelId
           in: query
@@ -295,7 +396,7 @@ paths:
     get:
       operationId: getDashboardSummary
       tags: [summary]
-      summary: Get overall dashboard summary — model health, active alerts, MTTD, drift status
+      summary: Get dashboard summary scoped to the current user's models
       responses:
         "200":
           description: Dashboard summary
@@ -388,9 +489,51 @@ components:
           type: string
       required: [status]
 
+    User:
+      type: object
+      required: [id, email, displayName, createdAt]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        displayName:
+          type: string
+        createdAt:
+          type: string
+
+    SignupBody:
+      type: object
+      required: [email, password, displayName]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+        displayName:
+          type: string
+
+    LoginBody:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+
     ModelVersion:
       type: object
-      required: [id, name, version, status, deployedAt, dailyUsers]
+      required: [id, name, version, status, deployedAt, dailyUsers, userId]
       properties:
         id:
           type: integer
@@ -405,6 +548,8 @@ components:
           type: string
         dailyUsers:
           type: integer
+        userId:
+          type: string
         description:
           type: ["string", "null"]
 

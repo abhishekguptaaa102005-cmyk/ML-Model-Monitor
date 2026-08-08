@@ -10,10 +10,12 @@ import ingestRouter from "./ingest";
 import adminRouter from "./admin";
 import chatRouter from "./chat";
 import githubRouter from "./github";
+import authRouter from "./auth";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use(authRouter);
 router.use(modelsRouter);
 router.use(driftRouter);
 router.use(latencyRouter);

@@ -2,11 +2,13 @@ import { FC, ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import {
   Activity, AlertTriangle, Box, GitMerge,
-  LayoutDashboard, Database, ShieldCheck, Radio
+  LayoutDashboard, Database, ShieldCheck, Radio, LogOut
 } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
 
 export const Layout: FC<{ children: ReactNode }> = ({ children }) => {
   const [location] = useLocation();
+  const { user, logout } = useAuth();
 
   const navItems = [
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -59,11 +61,24 @@ export const Layout: FC<{ children: ReactNode }> = ({ children }) => {
               Admin
             </div>
           </Link>
-          <div className="px-3 pt-1">
+<div className="px-3 pt-1">
             <div className="flex items-center gap-1.5">
               <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
               <span className="text-[11px] text-muted-foreground">System nominal</span>
             </div>
+          </div>
+          <div className="mt-2 px-3 py-2 rounded-lg bg-muted/40 border border-border flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-xs font-medium text-foreground truncate">{user?.displayName ?? "User"}</div>
+              <div className="text-[10px] text-muted-foreground font-mono truncate">{user?.email}</div>
+            </div>
+            <button
+              onClick={logout}
+              title="Log out"
+              className="shrink-0 p-1.5 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+            </button>
           </div>
         </div>
       </aside>

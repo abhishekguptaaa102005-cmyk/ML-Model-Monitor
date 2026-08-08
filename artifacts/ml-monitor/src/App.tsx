@@ -10,21 +10,62 @@ import AlertsPage from "@/pages/alerts";
 import FeaturesPage from "@/pages/features";
 import ModelsPage from "@/pages/models";
 import AdminPage from "@/pages/admin";
+import LoginPage from "@/pages/login";
 import { Chatbot } from "@/components/chatbot";
+import { AuthProvider, useAuth } from "@/lib/auth-context";
+import { Loader2 } from "lucide-react";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchInterval: 30000, staleTime: 15000 } },
 });
 
+function Protected({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+  if (!user) return <LoginPage />;
+  return <>{children}</>;
+}
+
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={DashboardPage} />
-      <Route path="/drift" component={DriftPage} />
-      <Route path="/latency" component={LatencyPage} />
-      <Route path="/alerts" component={AlertsPage} />
-      <Route path="/features" component={FeaturesPage} />
-      <Route path="/models" component={ModelsPage} />
+      <Route path="/login" component={LoginPage} />
+      <Route path="/">
+        <Protected>
+          <DashboardPage />
+        </Protected>
+      </Route>
+      <Route path="/drift">
+        <Protected>
+          <DriftPage />
+        </Protected>
+      </Route>
+      <Route path="/latency">
+        <Protected>
+          <LatencyPage />
+        </Protected>
+      </Route>
+      <Route path="/alerts">
+        <Protected>
+          <AlertsPage />
+        </Protected>
+      </Route>
+      <Route path="/features">
+        <Protected>
+          <FeaturesPage />
+        </Protected>
+      </Route>
+      <Route path="/models">
+        <Protected>
+          <ModelsPage />
+        </Protected>
+      </Route>
       <Route path="/admin" component={AdminPage} />
       <Route component={NotFound} />
     </Switch>
@@ -37,8 +78,10 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-            <Router />
-            <Chatbot />
+            <AuthProvider>
+              <Router />
+              <Chatbot />
+            </AuthProvider>
           </WouterRouter>
           <Toaster />
         </TooltipProvider>

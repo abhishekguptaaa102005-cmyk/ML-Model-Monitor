@@ -21,8 +21,10 @@ import type {
 
 import type {
   Alert,
+  AuthResponse,
   CurrentLatency,
   DashboardSummary,
+  DeleteModel200,
   DriftMetric,
   DriftSummary,
   FeatureDriftScore,
@@ -38,12 +40,16 @@ import type {
   ListDriftMetricsParams,
   ListFeaturesParams,
   ListLatencyMetricsParams,
+  LoginBody,
+  Logout200,
   ModelReport,
   ModelVersion,
   ModelVersionInput,
   PredictionBin,
   SetBaseline200,
-  SetBaselineBody
+  SetBaselineBody,
+  SignupBody,
+  User
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -150,6 +156,293 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
 
 
 
+export const getSignupUrl = () => {
+
+
+
+
+  return `/api/auth/signup`
+}
+
+/**
+ * @summary Register a new user account
+ */
+export const signup = async (signupBody: SignupBody, options?: RequestInit): Promise<AuthResponse> => {
+
+  return customFetch<AuthResponse>(getSignupUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(signupBody)
+  }
+);}
+
+
+
+
+export const getSignupMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signup>>, TError,{data: BodyType<SignupBody>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof signup>>, TError,{data: BodyType<SignupBody>}, TContext> => {
+
+const mutationKey = ['signup'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof signup>>, {data: BodyType<SignupBody>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  signup(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SignupMutationResult = NonNullable<Awaited<ReturnType<typeof signup>>>
+    export type SignupMutationBody = BodyType<SignupBody>
+    export type SignupMutationError = ErrorType<void>
+
+    /**
+ * @summary Register a new user account
+ */
+export const useSignup = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signup>>, TError,{data: BodyType<SignupBody>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof signup>>,
+        TError,
+        {data: BodyType<SignupBody>},
+        TContext
+      > => {
+      return useMutation(getSignupMutationOptions(options));
+    }
+
+export const getLoginUrl = () => {
+
+
+
+
+  return `/api/auth/login`
+}
+
+/**
+ * @summary Log in with email and password
+ */
+export const login = async (loginBody: LoginBody, options?: RequestInit): Promise<AuthResponse> => {
+
+  return customFetch<AuthResponse>(getLoginUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(loginBody)
+  }
+);}
+
+
+
+
+export const getLoginMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,{data: BodyType<LoginBody>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,{data: BodyType<LoginBody>}, TContext> => {
+
+const mutationKey = ['login'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof login>>, {data: BodyType<LoginBody>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  login(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LoginMutationResult = NonNullable<Awaited<ReturnType<typeof login>>>
+    export type LoginMutationBody = BodyType<LoginBody>
+    export type LoginMutationError = ErrorType<void>
+
+    /**
+ * @summary Log in with email and password
+ */
+export const useLogin = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,{data: BodyType<LoginBody>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof login>>,
+        TError,
+        {data: BodyType<LoginBody>},
+        TContext
+      > => {
+      return useMutation(getLoginMutationOptions(options));
+    }
+
+export const getGetMeUrl = () => {
+
+
+
+
+  return `/api/auth/me`
+}
+
+/**
+ * @summary Get the currently authenticated user
+ */
+export const getMe = async ( options?: RequestInit): Promise<User> => {
+
+  return customFetch<User>(getGetMeUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMeQueryKey = () => {
+    return [
+    `/api/auth/me`
+    ] as const;
+    }
+
+
+export const getGetMeQueryOptions = <TData = Awaited<ReturnType<typeof getMe>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMeQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMe>>> = ({ signal }) => getMe({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMeQueryResult = NonNullable<Awaited<ReturnType<typeof getMe>>>
+export type GetMeQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get the currently authenticated user
+ */
+
+export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMeQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getLogoutUrl = () => {
+
+
+
+
+  return `/api/auth/logout`
+}
+
+/**
+ * @summary Log out and invalidate the current session
+ */
+export const logout = async ( options?: RequestInit): Promise<Logout200> => {
+
+  return customFetch<Logout200>(getLogoutUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getLogoutMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logout>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof logout>>, TError,void, TContext> => {
+
+const mutationKey = ['logout'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logout>>, void> = () => {
+
+
+          return  logout(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LogoutMutationResult = NonNullable<Awaited<ReturnType<typeof logout>>>
+
+    export type LogoutMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Log out and invalidate the current session
+ */
+export const useLogout = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logout>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof logout>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getLogoutMutationOptions(options));
+    }
+
 export const getListModelsUrl = () => {
 
 
@@ -159,7 +452,7 @@ export const getListModelsUrl = () => {
 }
 
 /**
- * @summary List all monitored model versions
+ * @summary List the current user's monitored model versions
  */
 export const listModels = async ( options?: RequestInit): Promise<ModelVersion[]> => {
 
@@ -206,7 +499,7 @@ export type ListModelsQueryError = ErrorType<unknown>
 
 
 /**
- * @summary List all monitored model versions
+ * @summary List the current user's monitored model versions
  */
 
 export function useListModels<TData = Awaited<ReturnType<typeof listModels>>, TError = ErrorType<unknown>>(
@@ -236,7 +529,7 @@ export const getCreateModelUrl = () => {
 }
 
 /**
- * @summary Register a new model version
+ * @summary Register a new model version owned by the current user
  */
 export const createModel = async (modelVersionInput: ModelVersionInput, options?: RequestInit): Promise<ModelVersion> => {
 
@@ -284,7 +577,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateModelMutationError = ErrorType<unknown>
 
     /**
- * @summary Register a new model version
+ * @summary Register a new model version owned by the current user
  */
 export const useCreateModel = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createModel>>, TError,{data: BodyType<ModelVersionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
@@ -306,7 +599,7 @@ export const getGetModelUrl = (modelId: number,) => {
 }
 
 /**
- * @summary Get a specific model version
+ * @summary Get a specific model version owned by the user
  */
 export const getModel = async (modelId: number, options?: RequestInit): Promise<ModelVersion> => {
 
@@ -353,7 +646,7 @@ export type GetModelQueryError = ErrorType<void>
 
 
 /**
- * @summary Get a specific model version
+ * @summary Get a specific model version owned by the user
  */
 
 export function useGetModel<TData = Awaited<ReturnType<typeof getModel>>, TError = ErrorType<void>>(
@@ -373,6 +666,76 @@ export function useGetModel<TData = Awaited<ReturnType<typeof getModel>>, TError
 
 
 
+
+export const getDeleteModelUrl = (modelId: number,) => {
+
+
+
+
+  return `/api/models/${modelId}`
+}
+
+/**
+ * @summary Delete a model and all its dependent metrics/alerts/features
+ */
+export const deleteModel = async (modelId: number, options?: RequestInit): Promise<DeleteModel200> => {
+
+  return customFetch<DeleteModel200>(getDeleteModelUrl(modelId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteModelMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteModel>>, TError,{modelId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteModel>>, TError,{modelId: number}, TContext> => {
+
+const mutationKey = ['deleteModel'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteModel>>, {modelId: number}> = (props) => {
+          const {modelId} = props ?? {};
+
+          return  deleteModel(modelId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteModelMutationResult = NonNullable<Awaited<ReturnType<typeof deleteModel>>>
+
+    export type DeleteModelMutationError = ErrorType<void>
+
+    /**
+ * @summary Delete a model and all its dependent metrics/alerts/features
+ */
+export const useDeleteModel = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteModel>>, TError,{modelId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteModel>>,
+        TError,
+        {modelId: number},
+        TContext
+      > => {
+      return useMutation(getDeleteModelMutationOptions(options));
+    }
 
 export const getGetModelReportUrl = (modelId: number,) => {
 
@@ -467,7 +830,7 @@ export const getListDriftMetricsUrl = (params?: ListDriftMetricsParams,) => {
 }
 
 /**
- * @summary List drift metrics for a model, optionally filtered by time range
+ * @summary List drift metrics for the user's models, optionally filtered by time range
  */
 export const listDriftMetrics = async (params?: ListDriftMetricsParams, options?: RequestInit): Promise<DriftMetric[]> => {
 
@@ -514,7 +877,7 @@ export type ListDriftMetricsQueryError = ErrorType<unknown>
 
 
 /**
- * @summary List drift metrics for a model, optionally filtered by time range
+ * @summary List drift metrics for the user's models, optionally filtered by time range
  */
 
 export function useListDriftMetrics<TData = Awaited<ReturnType<typeof listDriftMetrics>>, TError = ErrorType<unknown>>(
@@ -796,7 +1159,7 @@ export const getGetCurrentLatencyUrl = () => {
 }
 
 /**
- * @summary Get current latency percentiles for all active models
+ * @summary Get current latency percentiles for the user's active models
  */
 export const getCurrentLatency = async ( options?: RequestInit): Promise<CurrentLatency[]> => {
 
@@ -843,7 +1206,7 @@ export type GetCurrentLatencyQueryError = ErrorType<unknown>
 
 
 /**
- * @summary Get current latency percentiles for all active models
+ * @summary Get current latency percentiles for the user's active models
  */
 
 export function useGetCurrentLatency<TData = Awaited<ReturnType<typeof getCurrentLatency>>, TError = ErrorType<unknown>>(
@@ -880,7 +1243,7 @@ export const getListAlertsUrl = (params?: ListAlertsParams,) => {
 }
 
 /**
- * @summary List alerts with optional status filter
+ * @summary List alerts for the user's models with optional status filter
  */
 export const listAlerts = async (params?: ListAlertsParams, options?: RequestInit): Promise<Alert[]> => {
 
@@ -927,7 +1290,7 @@ export type ListAlertsQueryError = ErrorType<unknown>
 
 
 /**
- * @summary List alerts with optional status filter
+ * @summary List alerts for the user's models with optional status filter
  */
 
 export function useListAlerts<TData = Awaited<ReturnType<typeof listAlerts>>, TError = ErrorType<unknown>>(
@@ -1034,7 +1397,7 @@ export const getListFeaturesUrl = (params?: ListFeaturesParams,) => {
 }
 
 /**
- * @summary List feature statistics (null rates, schema mismatches)
+ * @summary List feature statistics (null rates, schema mismatches) for the user's models
  */
 export const listFeatures = async (params?: ListFeaturesParams, options?: RequestInit): Promise<FeatureStat[]> => {
 
@@ -1081,7 +1444,7 @@ export type ListFeaturesQueryError = ErrorType<unknown>
 
 
 /**
- * @summary List feature statistics (null rates, schema mismatches)
+ * @summary List feature statistics (null rates, schema mismatches) for the user's models
  */
 
 export function useListFeatures<TData = Awaited<ReturnType<typeof listFeatures>>, TError = ErrorType<unknown>>(
@@ -1111,7 +1474,7 @@ export const getGetDashboardSummaryUrl = () => {
 }
 
 /**
- * @summary Get overall dashboard summary — model health, active alerts, MTTD, drift status
+ * @summary Get dashboard summary scoped to the current user's models
  */
 export const getDashboardSummary = async ( options?: RequestInit): Promise<DashboardSummary> => {
 
@@ -1158,7 +1521,7 @@ export type GetDashboardSummaryQueryError = ErrorType<unknown>
 
 
 /**
- * @summary Get overall dashboard summary — model health, active alerts, MTTD, drift status
+ * @summary Get dashboard summary scoped to the current user's models
  */
 
 export function useGetDashboardSummary<TData = Awaited<ReturnType<typeof getDashboardSummary>>, TError = ErrorType<unknown>>(

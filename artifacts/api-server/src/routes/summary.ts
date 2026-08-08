@@ -10,26 +10,41 @@ import {
 } from "@workspace/db";
 import { eq, and, desc, gte } from "drizzle-orm";
 import { GetPredictionDistributionQueryParams } from "@workspace/api-zod";
+import { requireUser } from "../middleware/require-user";
 
 const router = Router();
 
-router.get("/summary/dashboard", async (req, res) => {
-  const models = await db.select().from(modelVersionsTable);
+async function getUserModelIds(userId: string): Promise<number[]> {
+  const rows = await db
+    .select({ id: modelVersionsTable.id })
+    .from(modelVersionsTable)
+    .where(eq(modelVersionsTable.userId, userId));
+  return rows.map((r) => r.id);
+}
+
+router.get("/summary/dashboard", requireUser, async (req, res) => {
+  const models = await db
+    .select()
+    .from(modelVersionsTable)
+    .where(eq(modelVersionsTable.userId, req.userId!));
   const totalModels = models.length;
+  const userModelIds = models.map((m) => m.id);
   const activeModels = models.filter((m) => m.status === "active").length;
   const degradedModels = models.filter((m) => m.status === "degraded").length;
 
-  const allAlerts = await db.select().from(alertsTable);
+  let allAlerts = await db.select().from(alertsTable);
+  if (userModelIds.length) allAlerts = allAlerts.filter((a) => userModelIds.includes(a.modelId));
   const activeAlerts = allAlerts.filter((a) => a.status === "active").length;
   const criticalAlerts = allAlerts.filter((a) => a.status === "active" && a.severity === "critical").length;
 
   const totalDailyUsers = models.reduce((sum, m) => sum + m.dailyUsers, 0);
 
   const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const recentMetrics = await db
+  let recentMetrics = await db
     .select()
     .from(driftMetricsTable)
     .where(gte(driftMetricsTable.timestamp, since24h));
+  if (userModelIds.length) recentMetrics = recentMetrics.filter((m) => userModelIds.includes(m.modelId));
   const recentDriftDetections = recentMetrics.filter((m) => m.driftSeverity !== "stable").length;
 
   const resolvedAlerts = allAlerts.filter((a) => a.status === "resolved" && a.resolvedAt);
@@ -58,16 +73,17 @@ router.get("/summary/dashboard", async (req, res) => {
   });
 });
 
-router.get("/summary/prediction-distribution", async (req, res) => {
+router.get("/summary/prediction-distribution", requireUser, async (req, res) => {
   const parsed = GetPredictionDistributionQueryParams.safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid query params" });
     return;
   }
   const { modelId } = parsed.data;
+  const userModelIds = await getUserModelIds(req.userId!);
 
-  // Use model 1 (fraud-detector) as default if none specified
-  const targetModelId = modelId ?? 1;
+  // Use the user's first model as default if none specified
+  const targetModelId = modelId ?? userModelIds[0] ?? 1;
 
   const baselines = await db
     .select()

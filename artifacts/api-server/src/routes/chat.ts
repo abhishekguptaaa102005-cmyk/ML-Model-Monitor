@@ -1,12 +1,14 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { chatMessagesTable, modelVersionsTable, alertsTable, driftMetricsTable, latencyMetricsTable } from "@workspace/db";
-import { eq, desc, gte } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 import OpenAI from "openai";
 
 const router = Router();
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+const openai = process.env.OPENAI_API_KEY
+  ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+  : null;
 
 const SYSTEM_PROMPT = `You are an ML monitoring assistant embedded in a production dashboard called ML Monitor. You help ML engineers and on-call SREs understand what is happening with their models.
 
@@ -74,6 +76,12 @@ Current system state:
   res.setHeader("Connection", "keep-alive");
 
   let fullResponse = "";
+  if (!openai) {
+    res.write(`data: ${JSON.stringify({ error: "Chat is disabled. Set OPENAI_API_KEY to enable." })}\n\n`);
+    res.end();
+    return;
+  }
+
   try {
     const stream = await openai.chat.completions.create({
       model: "gpt-4o-mini",

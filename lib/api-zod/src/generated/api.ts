@@ -17,7 +17,65 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
- * @summary List all monitored model versions
+ * @summary Register a new user account
+ */
+export const SignupBody = zod.object({
+  "email": zod.string(),
+  "password": zod.string(),
+  "displayName": zod.string()
+})
+
+export const SignupResponse = zod.object({
+  "token": zod.string(),
+  "user": zod.object({
+  "id": zod.number(),
+  "email": zod.string(),
+  "displayName": zod.string(),
+  "createdAt": zod.string()
+})
+})
+
+
+/**
+ * @summary Log in with email and password
+ */
+export const LoginBody = zod.object({
+  "email": zod.string(),
+  "password": zod.string()
+})
+
+export const LoginResponse = zod.object({
+  "token": zod.string(),
+  "user": zod.object({
+  "id": zod.number(),
+  "email": zod.string(),
+  "displayName": zod.string(),
+  "createdAt": zod.string()
+})
+})
+
+
+/**
+ * @summary Get the currently authenticated user
+ */
+export const GetMeResponse = zod.object({
+  "id": zod.number(),
+  "email": zod.string(),
+  "displayName": zod.string(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Log out and invalidate the current session
+ */
+export const LogoutResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary List the current user's monitored model versions
  */
 export const ListModelsResponseItem = zod.object({
   "id": zod.number(),
@@ -26,13 +84,14 @@ export const ListModelsResponseItem = zod.object({
   "status": zod.enum(['active', 'degraded', 'rolled_back', 'shadow']),
   "deployedAt": zod.string(),
   "dailyUsers": zod.number(),
+  "userId": zod.string(),
   "description": zod.string().nullish()
 })
 export const ListModelsResponse = zod.array(ListModelsResponseItem)
 
 
 /**
- * @summary Register a new model version
+ * @summary Register a new model version owned by the current user
  */
 export const CreateModelBody = zod.object({
   "name": zod.string(),
@@ -48,12 +107,13 @@ export const CreateModelResponse = zod.object({
   "status": zod.enum(['active', 'degraded', 'rolled_back', 'shadow']),
   "deployedAt": zod.string(),
   "dailyUsers": zod.number(),
+  "userId": zod.string(),
   "description": zod.string().nullish()
 })
 
 
 /**
- * @summary Get a specific model version
+ * @summary Get a specific model version owned by the user
  */
 export const GetModelParams = zod.object({
   "modelId": zod.coerce.number()
@@ -66,7 +126,20 @@ export const GetModelResponse = zod.object({
   "status": zod.enum(['active', 'degraded', 'rolled_back', 'shadow']),
   "deployedAt": zod.string(),
   "dailyUsers": zod.number(),
+  "userId": zod.string(),
   "description": zod.string().nullish()
+})
+
+
+/**
+ * @summary Delete a model and all its dependent metrics/alerts/features
+ */
+export const DeleteModelParams = zod.object({
+  "modelId": zod.coerce.number()
+})
+
+export const DeleteModelResponse = zod.object({
+  "success": zod.boolean()
 })
 
 
@@ -85,6 +158,7 @@ export const GetModelReportResponse = zod.object({
   "status": zod.enum(['active', 'degraded', 'rolled_back', 'shadow']),
   "deployedAt": zod.string(),
   "dailyUsers": zod.number(),
+  "userId": zod.string(),
   "description": zod.string().nullish()
 }),
   "healthScore": zod.number().describe('0-100 composite health score'),
@@ -144,7 +218,7 @@ export const GetModelReportResponse = zod.object({
 
 
 /**
- * @summary List drift metrics for a model, optionally filtered by time range
+ * @summary List drift metrics for the user's models, optionally filtered by time range
  */
 export const listDriftMetricsQueryHoursDefault = 24;
 
@@ -230,7 +304,7 @@ export const ListLatencyMetricsResponse = zod.array(ListLatencyMetricsResponseIt
 
 
 /**
- * @summary Get current latency percentiles for all active models
+ * @summary Get current latency percentiles for the user's active models
  */
 export const GetCurrentLatencyResponseItem = zod.object({
   "modelId": zod.number(),
@@ -244,7 +318,7 @@ export const GetCurrentLatencyResponse = zod.array(GetCurrentLatencyResponseItem
 
 
 /**
- * @summary List alerts with optional status filter
+ * @summary List alerts for the user's models with optional status filter
  */
 export const listAlertsQueryStatusDefault = `all`;
 
@@ -290,7 +364,7 @@ export const ResolveAlertResponse = zod.object({
 
 
 /**
- * @summary List feature statistics (null rates, schema mismatches)
+ * @summary List feature statistics (null rates, schema mismatches) for the user's models
  */
 export const ListFeaturesQueryParams = zod.object({
   "modelId": zod.coerce.number().optional()
@@ -310,7 +384,7 @@ export const ListFeaturesResponse = zod.array(ListFeaturesResponseItem)
 
 
 /**
- * @summary Get overall dashboard summary — model health, active alerts, MTTD, drift status
+ * @summary Get dashboard summary scoped to the current user's models
  */
 export const GetDashboardSummaryResponse = zod.object({
   "totalModels": zod.number(),

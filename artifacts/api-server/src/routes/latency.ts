@@ -3,10 +3,19 @@ import { db } from "@workspace/db";
 import { latencyMetricsTable, modelVersionsTable } from "@workspace/db";
 import { eq, desc, gte, and } from "drizzle-orm";
 import { ListLatencyMetricsQueryParams } from "@workspace/api-zod";
+import { requireUser } from "../middleware/require-user";
 
 const router = Router();
 
-router.get("/latency/metrics", async (req, res) => {
+async function getUserModelIds(userId: string): Promise<number[]> {
+  const rows = await db
+    .select({ id: modelVersionsTable.id })
+    .from(modelVersionsTable)
+    .where(eq(modelVersionsTable.userId, userId));
+  return rows.map((r) => r.id);
+}
+
+router.get("/latency/metrics", requireUser, async (req, res) => {
   const parsed = ListLatencyMetricsQueryParams.safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid query params" });
@@ -14,9 +23,10 @@ router.get("/latency/metrics", async (req, res) => {
   }
   const { modelId, hours = 24 } = parsed.data;
   const since = new Date(Date.now() - hours * 60 * 60 * 1000);
+  const userModelIds = await getUserModelIds(req.userId!);
 
   const conditions = [gte(latencyMetricsTable.timestamp, since)];
-  if (modelId) conditions.push(eq(latencyMetricsTable.modelId, modelId));
+  if (userModelIds.length) conditions.push(eq(latencyMetricsTable.modelId, modelId ?? userModelIds[0]));
 
   const metrics = await db
     .select({
@@ -38,8 +48,11 @@ router.get("/latency/metrics", async (req, res) => {
   res.json(metrics.map((m) => ({ ...m, timestamp: m.timestamp.toISOString() })));
 });
 
-router.get("/latency/current", async (req, res) => {
-  const models = await db.select().from(modelVersionsTable);
+router.get("/latency/current", requireUser, async (req, res) => {
+  const models = await db
+    .select()
+    .from(modelVersionsTable)
+    .where(eq(modelVersionsTable.userId, req.userId!));
   const result = [];
 
   for (const model of models) {

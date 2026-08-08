@@ -7,9 +7,11 @@ import {
   alertsTable,
   driftMetricsTable,
   latencyMetricsTable,
+  predictionBaselinesTable,
 } from "@workspace/db";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 import { CreateModelBody } from "@workspace/api-zod";
+import { requireUser } from "../middleware/require-user";
 
 const router = Router();
 
@@ -168,22 +170,50 @@ function buildSuggestions(
   return suggestions;
 }
 
-router.get("/models", async (req, res) => {
-  const models = await db.select().from(modelVersionsTable).orderBy(modelVersionsTable.deployedAt);
-  res.json(
-    models.map((m) => ({
-      id: m.id,
-      name: m.name,
-      version: m.version,
-      status: m.status,
-      deployedAt: m.deployedAt.toISOString(),
-      dailyUsers: m.dailyUsers,
-      description: m.description ?? null,
-    }))
-  );
+function parseModelId(raw: string | string[] | undefined): number {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  return parseInt(value ?? "");
+}
+
+async function getOwnedModel(modelId: number, userId: string) {
+  const [model] = await db
+    .select()
+    .from(modelVersionsTable)
+    .where(and(eq(modelVersionsTable.id, modelId), eq(modelVersionsTable.userId, userId)))
+    .limit(1);
+  return model;
+}
+
+function serializeModel(m: {
+  id: number;
+  name: string;
+  version: string;
+  status: string;
+  deployedAt: Date;
+  dailyUsers: number;
+  description: string | null;
+}) {
+  return {
+    id: m.id,
+    name: m.name,
+    version: m.version,
+    status: m.status,
+    deployedAt: m.deployedAt.toISOString(),
+    dailyUsers: m.dailyUsers,
+    description: m.description ?? null,
+  };
+}
+
+router.get("/models", requireUser, async (req, res) => {
+  const models = await db
+    .select()
+    .from(modelVersionsTable)
+    .where(eq(modelVersionsTable.userId, req.userId!))
+    .orderBy(modelVersionsTable.deployedAt);
+  res.json(models.map(serializeModel));
 });
 
-router.post("/models", async (req, res) => {
+router.post("/models", requireUser, async (req, res) => {
   const parsed = CreateModelBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid input" });
@@ -192,58 +222,69 @@ router.post("/models", async (req, res) => {
   const { name, version, description, dailyUsers } = parsed.data;
   const [model] = await db
     .insert(modelVersionsTable)
-    .values({ name, version, description: description ?? null, dailyUsers: dailyUsers ?? 0 })
+    .values({
+      userId: req.userId!,
+      name,
+      version,
+      description: description ?? null,
+      dailyUsers: dailyUsers ?? 0,
+    })
     .returning();
 
   await seedDefaultFeatures(model.id, model.name);
 
-  res.status(201).json({
-    id: model.id,
-    name: model.name,
-    version: model.version,
-    status: model.status,
-    deployedAt: model.deployedAt.toISOString(),
-    dailyUsers: model.dailyUsers,
-    description: model.description ?? null,
-  });
+  res.status(201).json(serializeModel(model));
 });
 
-router.get("/models/:modelId", async (req, res) => {
-  const modelId = parseInt(req.params.modelId);
+router.get("/models/:modelId", requireUser, async (req, res) => {
+  const modelId = parseModelId(req.params.modelId);
   if (isNaN(modelId)) {
     res.status(400).json({ error: "Invalid model ID" });
     return;
   }
-  const [model] = await db
-    .select()
-    .from(modelVersionsTable)
-    .where(eq(modelVersionsTable.id, modelId));
+  const model = await getOwnedModel(modelId, req.userId!);
   if (!model) {
     res.status(404).json({ error: "Model not found" });
     return;
   }
-  res.json({
-    id: model.id,
-    name: model.name,
-    version: model.version,
-    status: model.status,
-    deployedAt: model.deployedAt.toISOString(),
-    dailyUsers: model.dailyUsers,
-    description: model.description ?? null,
-  });
+  res.json(serializeModel(model));
 });
 
-router.get("/models/:modelId/report", async (req, res) => {
-  const modelId = parseInt(req.params.modelId);
+router.delete("/models/:modelId", requireUser, async (req, res) => {
+  const modelId = parseModelId(req.params.modelId);
+  if (isNaN(modelId)) {
+    res.status(400).json({ error: "Invalid model ID" });
+    return;
+  }
+  const model = await getOwnedModel(modelId, req.userId!);
+  if (!model) {
+    res.status(404).json({ error: "Model not found" });
+    return;
+  }
+
+  // Cascade delete all dependent rows for this model
+  await Promise.all([
+    db.delete(driftMetricsTable).where(eq(driftMetricsTable.modelId, modelId)),
+    db.delete(featureDriftScoresTable).where(eq(featureDriftScoresTable.modelId, modelId)),
+    db.delete(latencyMetricsTable).where(eq(latencyMetricsTable.modelId, modelId)),
+    db.delete(alertsTable).where(eq(alertsTable.modelId, modelId)),
+    db.delete(featureStatsTable).where(eq(featureStatsTable.modelId, modelId)),
+    db.delete(predictionBaselinesTable).where(eq(predictionBaselinesTable.modelId, modelId)),
+  ]);
+
+  await db.delete(modelVersionsTable).where(eq(modelVersionsTable.id, modelId));
+
+  res.json({ success: true });
+});
+
+router.get("/models/:modelId/report", requireUser, async (req, res) => {
+  const modelId = parseModelId(req.params.modelId);
   if (isNaN(modelId)) {
     res.status(400).json({ error: "Invalid model ID" });
     return;
   }
 
-  const [model] = await db
-    .select()
-    .from(modelVersionsTable)
-    .where(eq(modelVersionsTable.id, modelId));
+  const model = await getOwnedModel(modelId, req.userId!);
   if (!model) {
     res.status(404).json({ error: "Model not found" });
     return;

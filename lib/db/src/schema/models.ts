@@ -12,6 +12,7 @@ export const latencyStatusEnum = pgEnum("latency_status", ["normal", "warning", 
 
 export const modelVersionsTable = pgTable("model_versions", {
   id: serial("id").primaryKey(),
+  userId: text("user_id"),
   name: text("name").notNull(),
   version: text("version").notNull(),
   status: modelStatusEnum("status").notNull().default("active"),
