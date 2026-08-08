@@ -3,10 +3,19 @@ import { db } from "@workspace/db";
 import { driftMetricsTable, featureDriftScoresTable, modelVersionsTable } from "@workspace/db";
 import { eq, desc, gte, and } from "drizzle-orm";
 import { ListDriftMetricsQueryParams, GetFeatureHeatmapQueryParams, GetDriftSummaryQueryParams } from "@workspace/api-zod";
+import { requireUser } from "../middleware/require-user";
 
 const router = Router();
 
-router.get("/drift/metrics", async (req, res) => {
+async function getUserModelIds(userId: string): Promise<number[]> {
+  const rows = await db
+    .select({ id: modelVersionsTable.id })
+    .from(modelVersionsTable)
+    .where(eq(modelVersionsTable.userId, userId));
+  return rows.map((r) => r.id);
+}
+
+router.get("/drift/metrics", requireUser, async (req, res) => {
   const parsed = ListDriftMetricsQueryParams.safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid query params" });
@@ -14,9 +23,10 @@ router.get("/drift/metrics", async (req, res) => {
   }
   const { modelId, hours = 24 } = parsed.data;
   const since = new Date(Date.now() - hours * 60 * 60 * 1000);
+  const userModelIds = await getUserModelIds(req.userId!);
 
   const conditions = [gte(driftMetricsTable.timestamp, since)];
-  if (modelId) conditions.push(eq(driftMetricsTable.modelId, modelId));
+  if (userModelIds.length) conditions.push(eq(driftMetricsTable.modelId, modelId ?? userModelIds[0]));
 
   const metrics = await db
     .select({
@@ -38,15 +48,16 @@ router.get("/drift/metrics", async (req, res) => {
   res.json(metrics.map((m) => ({ ...m, timestamp: m.timestamp.toISOString() })));
 });
 
-router.get("/drift/feature-heatmap", async (req, res) => {
+router.get("/drift/feature-heatmap", requireUser, async (req, res) => {
   const parsed = GetFeatureHeatmapQueryParams.safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid query params" });
     return;
   }
   const { modelId } = parsed.data;
+  const userModelIds = await getUserModelIds(req.userId!);
 
-  const conditions = modelId ? [eq(featureDriftScoresTable.modelId, modelId)] : [];
+  const conditions = userModelIds.length ? [eq(featureDriftScoresTable.modelId, modelId ?? userModelIds[0])] : [];
   const scores = await db
     .select()
     .from(featureDriftScoresTable)
@@ -64,21 +75,22 @@ router.get("/drift/feature-heatmap", async (req, res) => {
   })));
 });
 
-router.get("/drift/summary", async (req, res) => {
+router.get("/drift/summary", requireUser, async (req, res) => {
   const parsed = GetDriftSummaryQueryParams.safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid query params" });
     return;
   }
   const { modelId } = parsed.data;
+  const userModelIds = await getUserModelIds(req.userId!);
 
-  const conditions = modelId ? [eq(featureDriftScoresTable.modelId, modelId)] : [];
+  const conditions = userModelIds.length ? [eq(featureDriftScoresTable.modelId, modelId ?? userModelIds[0])] : [];
   const scores = await db
     .select()
     .from(featureDriftScoresTable)
     .where(conditions.length ? and(...conditions) : undefined);
 
-  const targetModelId = modelId ?? (scores[0]?.modelId ?? 1);
+  const targetModelId = modelId ?? (scores[0]?.modelId ?? userModelIds[0] ?? 1);
   const [model] = await db.select().from(modelVersionsTable).where(eq(modelVersionsTable.id, targetModelId));
 
   if (!model) {

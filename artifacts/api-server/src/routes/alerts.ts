@@ -3,20 +3,30 @@ import { db } from "@workspace/db";
 import { alertsTable, modelVersionsTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
 import { ListAlertsQueryParams, ResolveAlertParams } from "@workspace/api-zod";
+import { requireUser } from "../middleware/require-user";
 
 const router = Router();
 
-router.get("/alerts", async (req, res) => {
+async function getUserModelIds(userId: string): Promise<number[]> {
+  const rows = await db
+    .select({ id: modelVersionsTable.id })
+    .from(modelVersionsTable)
+    .where(eq(modelVersionsTable.userId, userId));
+  return rows.map((r) => r.id);
+}
+
+router.get("/alerts", requireUser, async (req, res) => {
   const parsed = ListAlertsQueryParams.safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid query params" });
     return;
   }
   const { status = "all", modelId } = parsed.data;
+  const userModelIds = await getUserModelIds(req.userId!);
 
   const conditions = [];
+  if (userModelIds.length) conditions.push(eq(alertsTable.modelId, modelId ?? userModelIds[0]));
   if (status !== "all") conditions.push(eq(alertsTable.status, status as "active" | "resolved"));
-  if (modelId) conditions.push(eq(alertsTable.modelId, modelId));
 
   const alerts = await db
     .select({
@@ -45,18 +55,19 @@ router.get("/alerts", async (req, res) => {
   );
 });
 
-router.patch("/alerts/:alertId/resolve", async (req, res) => {
+router.patch("/alerts/:alertId/resolve", requireUser, async (req, res) => {
   const parsed = ResolveAlertParams.safeParse(req.params);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid alert ID" });
     return;
   }
   const { alertId } = parsed.data;
+  const userModelIds = await getUserModelIds(req.userId!);
 
   const [existing] = await db
     .select({ id: alertsTable.id })
     .from(alertsTable)
-    .where(eq(alertsTable.id, alertId));
+    .where(and(eq(alertsTable.id, alertId), eq(alertsTable.modelId, userModelIds[0] ?? -1)));
   if (!existing) {
     res.status(404).json({ error: "Alert not found" });
     return;

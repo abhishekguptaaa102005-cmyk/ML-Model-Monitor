@@ -9,6 +9,29 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface User {
+  id: number;
+  email: string;
+  displayName: string;
+  createdAt: string;
+}
+
+export interface SignupBody {
+  email: string;
+  password: string;
+  displayName: string;
+}
+
+export interface LoginBody {
+  email: string;
+  password: string;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: User;
+}
+
 export type ModelVersionStatus = typeof ModelVersionStatus[keyof typeof ModelVersionStatus];
 
 
@@ -26,6 +49,7 @@ export interface ModelVersion {
   status: ModelVersionStatus;
   deployedAt: string;
   dailyUsers: number;
+  userId: string;
   /** @nullable */
   description?: string | null;
 }
@@ -381,6 +405,14 @@ export interface IngestMetricsResponse {
   alertsCreated: number;
   featureDrifts: IngestFeatureDrift[];
 }
+
+export type Logout200 = {
+  success: boolean;
+};
+
+export type DeleteModel200 = {
+  success: boolean;
+};
 
 export type ListDriftMetricsParams = {
 modelId?: number;
